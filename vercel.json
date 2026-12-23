@@ -11,6 +11,12 @@
     },
     "api/projects/slug/[slug].js": {
       "maxDuration": 10
+    },
+    "api/blogs/index.js": {
+      "maxDuration": 10
+    },
+    "api/blogs/slug/[slug].js": {
+      "maxDuration": 10
     }
   },
   "headers": [
