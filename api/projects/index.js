@@ -42,7 +42,7 @@ module.exports = async (req, res) => {
         created_at
       FROM projects
       WHERE published = true
-      ORDER BY order_index ASC, created_at DESC
+      ORDER BY order_index DESC, created_at DESC
       LIMIT 50
     `);
 
