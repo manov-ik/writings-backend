@@ -1,6 +1,5 @@
 const { Pool } = require('pg');
 
-// Reuse pool across Vercel invocations
 let pool = global.pgPool;
 
 if (!pool) {
@@ -16,22 +15,22 @@ module.exports = async (req, res) => {
   res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   res.setHeader('Access-Control-Max-Age', '86400');
-
-  // Let the frontend (sessionStorage) handle caching — don't cache at CDN level
-  // so DB updates are always reflected without edge-cache delays
-  res.setHeader('Cache-Control', 'private, no-store');
+  res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=3600');
 
   if (req.method === 'OPTIONS') return res.status(200).end();
   if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
 
   try {
+    const includeContent = req.query.include_content === 'true';
+    const descCol = includeContent ? 'long_description,' : '';
+
     const { rows } = await pool.query(`
       SELECT
         id,
         slug,
         title,
         short_description,
-        long_description,
+        ${descCol}
         tech_stack,
         tags,
         year,
@@ -41,7 +40,7 @@ module.exports = async (req, res) => {
         order_index,
         created_at
       FROM projects
-      WHERE published = true
+      WHERE published = true AND COALESCE(unlisted, false) = false
       ORDER BY order_index DESC, created_at DESC
       LIMIT 50
     `);
@@ -50,7 +49,6 @@ module.exports = async (req, res) => {
       projects: rows,
       total: rows.length
     });
-
   } catch (error) {
     console.error('Database error:', error);
     res.status(500).json({

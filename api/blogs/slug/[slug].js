@@ -15,6 +15,7 @@ module.exports = async (req, res) => {
   res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   res.setHeader('Access-Control-Max-Age', '86400');
+  res.setHeader('Cache-Control', 'public, s-maxage=120, stale-while-revalidate=600');
 
   if (req.method === 'OPTIONS') return res.status(200).end();
   if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
@@ -27,7 +28,7 @@ module.exports = async (req, res) => {
 
   try {
     const { rows } = await pool.query(
-      'SELECT * FROM blogs WHERE slug = $1 AND published = true',
+      'SELECT * FROM blogs WHERE slug = $1 AND (published = true OR COALESCE(unlisted, false) = true)',
       [slug]
     );
 
